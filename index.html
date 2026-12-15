@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101417">
+  <meta name="description" content="Log your AI messages against a daily limit of five.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AI Counter">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <title>AI Counter</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background: #101417;
+      color: #f2f6f5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: max(24px, env(safe-area-inset-top))
+               max(22px, env(safe-area-inset-right))
+               max(24px, env(safe-area-inset-bottom))
+               max(22px, env(safe-area-inset-left));
+    }
+    main { width: min(100%, 390px); text-align: center; }
+    h1 {
+      color: #b8c3c5;
+      font-size: 1rem;
+      font-weight: 650;
+      margin: 0 0 clamp(24px, 7vh, 64px);
+    }
+    .total {
+      color: var(--accent, #a2efd2);
+      display: block;
+      font-size: clamp(3rem, 22vw, 7rem);
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.09em;
+      line-height: 1;
+      overflow-wrap: anywhere;
+      padding-inline-end: 0.09em;
+    }
+    .limit { color: #adb9bd; font-size: 0.53em; }
+    .meter {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      width: min(65%, 210px);
+      margin: 26px auto 16px;
+    }
+    .meter span { height: 5px; border-radius: 9px; background: #333d42; }
+    .meter .filled { background: var(--accent, #a2efd2); }
+    main[data-over-limit] { --accent: #ffad9c; }
+    #status { color: #b8c3c5; margin: 0 0 clamp(26px, 7vh, 56px); }
+    [data-over-limit] #status { color: var(--accent); }
+    button {
+      appearance: none;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:focus-visible { outline: 2px solid #f2f6f5; outline-offset: 4px; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    #log {
+      width: 100%;
+      min-height: 68px;
+      border: 0;
+      border-radius: 19px;
+      background: #a2efd2;
+      color: #11221b;
+      font-size: 1.17rem;
+    }
+    #undo {
+      min-width: 112px;
+      min-height: 44px;
+      padding-inline: 16px;
+      margin-top: 12px;
+      background: transparent;
+      border: 1px solid #445156;
+      border-radius: 14px;
+      color: #dbe4e3;
+    }
+    #undo:disabled { opacity: .48; cursor: default; }
+    footer { color: #a3b1b5; font-size: .82rem; margin-top: clamp(18px, 5vh, 36px); }
+    #storage-note { color: #ffad9c; margin: 12px 0 0; }
+  </style>
+  <script src="./counter.js" defer></script>
+</head>
+<body>
+  <main aria-labelledby="title">
+    <h1 id="title">AI Counter</h1>
+    <div role="status" aria-atomic="true">
+      <span class="total"><span id="count">0</span><span class="limit">/5</span></span>
+      <div class="meter" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <p id="status">5 messages left today</p>
+    </div>
+    <button id="log" type="button">+ Log message</button>
+    <button id="undo" type="button" disabled>Undo</button>
+    <footer>
+      Resets at midnight Central time
+      <p id="storage-note" hidden>Storage is unavailable. The count may be lost when you close the app.</p>
+    </footer>
+  </main>
+</body>
+</html>

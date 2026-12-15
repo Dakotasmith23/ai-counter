@@ -1,0 +1,48 @@
+'use strict';
+
+const cachePrefix = 'ai-counter:' + self.registration.scope + ':';
+const cacheName = cachePrefix + 'v1';
+const appShell = new URL('./index.html', self.registration.scope).href;
+const assets = [
+  appShell,
+  './counter.js',
+  './manifest.webmanifest',
+  './icons/apple-touch-icon.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/maskable-512.png',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll(assets.map((url) => new Request(url, { cache: 'reload' })));
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    for (const name of await caches.keys()) {
+      if (name.startsWith(cachePrefix) && name !== cacheName) await caches.delete(name);
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+
+  if (request.mode === 'navigate') {
+    const { pathname } = new URL(request.url);
+    const scopePath = new URL(self.registration.scope).pathname;
+    if (pathname === scopePath || pathname === new URL(appShell).pathname) {
+      event.respondWith(caches.open(cacheName).then(async (cache) =>
+        (await cache.match(appShell)) ?? fetch(request)));
+    }
+    return;
+  }
+
+  event.respondWith(caches.open(cacheName).then(async (cache) =>
+    (await cache.match(request)) ?? fetch(request)));
+});
