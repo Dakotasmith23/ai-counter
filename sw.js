@@ -1,7 +1,7 @@
 'use strict';
 
 const cachePrefix = 'ai-counter:' + self.registration.scope + ':';
-const cacheName = cachePrefix + 'v1';
+const cacheName = cachePrefix + 'v2';
 const appShell = new URL('./index.html', self.registration.scope).href;
 const assets = [
   appShell,
@@ -17,6 +17,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     await cache.addAll(assets.map((url) => new Request(url, { cache: 'reload' })));
+    await self.skipWaiting();
   })());
 });
 
