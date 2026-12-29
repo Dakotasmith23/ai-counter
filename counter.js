@@ -2,12 +2,6 @@
 
 const storageKey = 'counter.daily.v2';
 const legacyKey = 'ai-counter.daily.v1';
-const centralDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/Chicago',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
 const shortDate = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric',
 });
@@ -23,7 +17,6 @@ const days = document.querySelector('#days');
 
 let records;
 let unsaved = false;
-let midnightTimer;
 let weeksBack = 0;
 let today;
 let selected;
@@ -41,14 +34,15 @@ function selectDay(day) {
 }
 
 picker.addEventListener('change', () => selectDay(picker.value));
-goToday.addEventListener('click', () => selectDay(today));
+goToday.addEventListener('click', openToday);
 
-function centralDay(time) {
-  const parts = Object.fromEntries(centralDate.formatToParts(time).map(p => [p.type, p.value]));
-  return [parts.year, parts.month, parts.day].join('-');
+function localDay() {
+  const date = new Date(Date.now());
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(value => String(value).padStart(2, '0')).join('-');
 }
 
-// Use UTC for calendar arithmetic on Central date labels, independent of DST.
+// Shift date labels without adding hours across daylight saving changes.
 function shiftDay(day, offset) {
   const date = new Date(day + 'T00:00:00Z');
   date.setUTCDate(date.getUTCDate() + offset);
@@ -151,7 +145,8 @@ function render() {
   picker.value = selected;
   goToday.hidden = !trackerVisible || (selected === today && weeksBack === 0);
   document.querySelector('#selected-date').textContent = selected === today
-    ? 'Today' : weekday.format(new Date(selected)) + ', ' + shortDate.format(new Date(selected));
+    ? 'Today · ' + shortDate.format(new Date(today))
+    : weekday.format(new Date(selected)) + ', ' + shortDate.format(new Date(selected));
   const count = total(selected);
   countText.textContent = String(count);
   countText.classList.toggle('long', countText.textContent.length > 5);
@@ -159,37 +154,15 @@ function render() {
   drawWeek();
 }
 
-function nextMidnight(now, day) {
-  // Search for the first instant on the next Central date, including 23- and 25-hour days.
-  let before = now;
-  let after = now + 26 * 60 * 60 * 1000;
-  while (after - before > 1) {
-    const middle = Math.floor((before + after) / 2);
-    if (centralDay(middle) === day) {
-      before = middle;
-    } else {
-      after = middle;
-    }
-  }
-  return after;
-}
-
-function syncDay() {
-  const now = Date.now();
-  const day = centralDay(now);
-  if (day !== today) {
-    selected = day;
-    weeksBack = 0;
-  }
-  today = day;
+// Opening the app only changes the view. Each date keeps its own total.
+function openToday() {
+  today = localDay();
   load();
-  render();
-  clearTimeout(midnightTimer);
-  midnightTimer = setTimeout(syncDay, nextMidnight(now, day) - Date.now() + 25);
+  selectDay(today);
 }
 
 function changeCount(delta) {
-  if (centralDay(Date.now()) !== today) syncDay();
+  if (selected === today && localDay() !== today) openToday();
   load();
   const count = total(selected) + delta;
   if (selected < records.start) records.start = selected;
@@ -209,18 +182,14 @@ previous.addEventListener('click', () => { weeksBack++; render(); });
 next.addEventListener('click', () => { weeksBack--; render(); });
 document.querySelector('#log').addEventListener('click', () => changeCount(1n));
 undoButton.addEventListener('click', () => changeCount(-1n));
-window.addEventListener('pageshow', syncDay);
-window.addEventListener('focus', syncDay);
 window.addEventListener('storage', (event) => {
   if (event.key === storageKey || event.key === null) {
     const oldToken = records.cloud?.token;
-    syncDay();
+    load();
+    render();
     if (oldToken !== records.cloud?.token) showScreen(!!records.cloud?.token);
     if (records.cloud?.token) scheduleSync(250);
   }
-});
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') syncDay();
 });
 
 // A link fragment is never part of the HTTP request to the static host.
@@ -327,7 +296,7 @@ auth.addEventListener('submit', async event => {
     invitation = '';
     save();
     showScreen(true);
-    syncDay();
+    openToday();
   } catch (error) {
     if (error.status===409) {
       invitation='';
@@ -393,6 +362,7 @@ async function syncCloud() {
 }
 localOnly.addEventListener('click', () => {
   password.value = '';
+  openToday();
   showScreen(true);
 });
 accountButton.addEventListener('click', async () => {
@@ -424,16 +394,20 @@ accountButton.addEventListener('click', async () => {
 });
 window.addEventListener('hashchange',readInvite);
 window.addEventListener('online', () => scheduleSync(0));
-window.addEventListener('focus', () => scheduleSync(0));
-window.addEventListener('pageshow', () => scheduleSync(0));
+function resume() {
+  openToday();
+  scheduleSync(0);
+}
+window.addEventListener('pageshow', resume);
+window.addEventListener('focus', resume);
 document.addEventListener('visibilitychange', () => {
-  if(document.visibilityState==='visible') scheduleSync(0);
+  if (document.visibilityState === 'visible') resume();
   else if(records.cloud?.ops.length) syncCloud();
 });
 setInterval(() => {
   if (document.visibilityState==='visible' && records.cloud?.token) syncCloud();
 }, 12000);
-syncDay();
+openToday();
 readInvite();
 showScreen(!!records.cloud?.token);
 if (!invitation && !records.cloud?.token) {

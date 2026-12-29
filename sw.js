@@ -2,11 +2,11 @@
 
 const cachePrefix = 'counter:' + self.registration.scope + ':';
 const oldPrefix = 'ai-counter:' + self.registration.scope + ':';
-const cacheName = cachePrefix + 'v6';
+const cacheName = cachePrefix + 'v7';
 const appShell = new URL('./index.html', self.registration.scope).href;
 const assets = [
   appShell,
-  './counter.js?v=6',
+  './counter.js?v=7',
   './manifest.webmanifest',
   './icons/apple-touch-icon.png?v=4',
   './icons/icon-192.png?v=4',
