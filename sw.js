@@ -2,16 +2,16 @@
 
 const cachePrefix = 'counter:' + self.registration.scope + ':';
 const oldPrefix = 'ai-counter:' + self.registration.scope + ':';
-const cacheName = cachePrefix + 'v3';
+const cacheName = cachePrefix + 'v4';
 const appShell = new URL('./index.html', self.registration.scope).href;
 const assets = [
   appShell,
-  './counter.js',
+  './counter.js?v=4',
   './manifest.webmanifest',
-  './icons/apple-touch-icon.png',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/maskable-512.png',
+  './icons/apple-touch-icon.png?v=4',
+  './icons/icon-192.png?v=4',
+  './icons/icon-512.png?v=4',
+  './icons/maskable-512.png?v=4',
 ];
 
 self.addEventListener('install', (event) => {

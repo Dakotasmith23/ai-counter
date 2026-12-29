@@ -26,6 +26,22 @@ let unsaved = false;
 let midnightTimer;
 let weeksBack = 0;
 let today;
+let selected;
+const picker = document.querySelector('#date');
+const goToday = document.querySelector('#today');
+
+function selectDay(day) {
+  if (!day || day < '0001-01-01' || day > today) {
+    picker.value = selected;
+    return;
+  }
+  selected = day;
+  weeksBack = Math.floor((Date.parse(today) - Date.parse(day)) / 604800000);
+  render();
+}
+
+picker.addEventListener('change', () => selectDay(picker.value));
+goToday.addEventListener('click', () => selectDay(today));
 
 function centralDay(time) {
   const parts = Object.fromEntries(centralDate.formatToParts(time).map(p => [p.type, p.value]));
@@ -85,7 +101,7 @@ function drawWeek() {
   const end = shiftDay(today, -7 * weeksBack);
   const week = Array.from({ length: 7 }, (_, i) => shiftDay(end, i - 6));
   const peak = week.reduce((max, day) => total(day) > max ? total(day) : max, 1n);
-  previous.disabled = week[0] <= records.start;
+  previous.disabled = week[0] <= '0001-01-07';
   next.disabled = weeksBack === 0;
   document.querySelector('#range').textContent =
     shortDate.formatRange?.(new Date(week[0]), new Date(end)) ??
@@ -94,7 +110,13 @@ function drawWeek() {
   const points = [];
   let startX;
   const labels = week.map((day, i) => {
-    const item = document.createElement('li');
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.setAttribute('aria-pressed', String(day === selected));
+    item.addEventListener('click', () => {
+      selectDay(day);
+      days.children[i].focus({ preventScroll: true });
+    });
     const date = new Date(day);
     item.textContent = day === today ? 'Today' : weekday.format(date);
     if (day === today) item.setAttribute('aria-current', 'date');
@@ -124,7 +146,13 @@ function drawWeek() {
 }
 
 function render() {
-  const count = total(today);
+  picker.min = '0001-01-01';
+  picker.max = today;
+  picker.value = selected;
+  goToday.hidden = selected === today && weeksBack === 0;
+  document.querySelector('#selected-date').textContent = selected === today
+    ? 'Today' : weekday.format(new Date(selected)) + ', ' + shortDate.format(new Date(selected));
+  const count = total(selected);
   countText.textContent = String(count);
   countText.classList.toggle('long', countText.textContent.length > 5);
   undoButton.disabled = count === 0n;
@@ -149,10 +177,12 @@ function nextMidnight(now, day) {
 function syncDay() {
   const now = Date.now();
   const day = centralDay(now);
-  if (day !== today) weeksBack = 0;
+  if (day !== today) {
+    selected = day;
+    weeksBack = 0;
+  }
   today = day;
   load();
-  if (shiftDay(today, -7 * weeksBack) < records.start) weeksBack = 0;
   render();
   clearTimeout(midnightTimer);
   midnightTimer = setTimeout(syncDay, nextMidnight(now, day) - Date.now() + 25);
@@ -161,15 +191,15 @@ function syncDay() {
 function changeCount(delta) {
   if (centralDay(Date.now()) !== today) syncDay();
   load();
-  const count = total(today) + delta;
-  records.counts[today] = String(count < 0n ? 0n : count);
+  const count = total(selected) + delta;
+  if (selected < records.start) records.start = selected;
+  records.counts[selected] = String(count < 0n ? 0n : count);
   save();
-  weeksBack = 0;
-  render();
+  selectDay(selected);
 }
 
-previous.addEventListener('click', () => { weeksBack++; drawWeek(); });
-next.addEventListener('click', () => { weeksBack--; drawWeek(); });
+previous.addEventListener('click', () => { weeksBack++; render(); });
+next.addEventListener('click', () => { weeksBack--; render(); });
 document.querySelector('#log').addEventListener('click', () => changeCount(1n));
 undoButton.addEventListener('click', () => changeCount(-1n));
 window.addEventListener('pageshow', syncDay);

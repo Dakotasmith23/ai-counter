@@ -1,5 +1,5 @@
 # Counter
 
-Tap **+1** to count anything. **Undo** subtracts one from today's total, down to zero. A new day starts at midnight Central time.
+Tap **+1** to add one or **Undo** to subtract one, down to zero. Select any day in the graph or tap the calendar above the count to edit a past date. **Back to today** returns to the current day.
 
-Daily totals are stored in this browser on this device. The graph shows the last seven days. Use the arrows to browse earlier weeks. A dash means tracking hadn't started yet. The app works offline after the first successful load.
+Each day starts at midnight Central time. The graph shows seven days at a time. A dash means tracking hadn't started yet. Totals stay in this browser on this device. The app works offline after its first successful load.
