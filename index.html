@@ -21,6 +21,36 @@
       --mint: #a2efd2;
       --muted: #aebcbe;
     }
+    [hidden] { display: none !important; }
+    #tracker { display: grid; gap: inherit; min-width: 0; }
+    #auth {
+      padding: 24px 20px 16px;
+      display: grid;
+      gap: 17px;
+      border: 1px solid #324347;
+      border-radius: 24px;
+      background: linear-gradient(145deg, #1d2b2d, #171f23 70%);
+    }
+    #auth h2 { font-size: 1.5rem; letter-spacing: -.03em; }
+    #auth p { margin: 0; font-size: .94rem; color: var(--muted); line-height: 1.45; }
+    #auth label { display: grid; gap: 7px; font-size: .9rem; font-weight: 550; }
+    #auth input {
+      font: inherit;
+      font-size: 1rem;
+      padding: 12px;
+      color: inherit;
+      background: #101719;
+      border: 1px solid #45575a;
+      border-radius: 12px;
+      width: 100%;
+    }
+    #auth input:focus { outline: 2px solid var(--mint); }
+    #auth #auth-error, #sync-status.warning { color: #ffb9ab; }
+    #submit-auth { border: none; background: var(--mint); color: #11221b; padding: 15px; border-radius: 14px; }
+    #submit-auth:disabled { opacity: .7; }
+    .plain { font-size: .875rem; color: var(--mint); border: none; background: transparent; min-height: 40px; }
+    #sync-bar { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    #sync-status { font-size: .875rem; }
     * { box-sizing: border-box; }
 
     body {
@@ -277,7 +307,7 @@
       #count { font-size: clamp(3rem, 17vw, 4.75rem); }
     }
   </style>
-  <script src="./counter.js?v=4" defer></script>
+  <script src="./counter.js?v=6" defer></script>
 </head>
 <body>
   <main aria-labelledby="title">
@@ -286,6 +316,20 @@
       <h1 id="title">Counter</h1>
       <button type="button" id="today" hidden>Back to today</button>
     </header>
+    <form id="auth" hidden>
+      <h2 id="auth-title">Sign in</h2>
+      <p id="auth-info">Keep your daily totals in sync across devices.</p>
+      <label>Username
+        <input id="username" autocomplete="username" autocapitalize="none" autocorrect="off" required maxlength="64">
+      </label>
+      <label><span id="pass-label">Password</span>
+        <input id="password" type="password" autocomplete="current-password" required maxlength="256">
+      </label>
+      <p id="auth-error" role="alert" hidden></p>
+      <button id="submit-auth" type="submit">Sign in</button>
+      <button id="local-only" type="button" class="plain">Use only on this device</button>
+    </form>
+    <div id="tracker" hidden>
     <div class="counter-panel">
       <label class="date-picker">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -336,9 +380,14 @@
       </div>
     </section>
     <footer>
+      <div id="sync-bar">
+        <span id="sync-status" role="status">On this device</span>
+        <button id="account-action" type="button" class="plain">Sign in</button>
+      </div>
       Resets at midnight Central time
       <p id="storage-note" hidden>Storage is unavailable. The count may be lost when you close the app.</p>
     </footer>
+    </div>
   </main>
 </body>
 </html>

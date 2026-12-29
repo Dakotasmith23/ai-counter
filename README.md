@@ -1,5 +1,9 @@
 # Counter
 
-Tap **+1** to add one or **Undo** to subtract one, down to zero. Select any day in the graph or tap the calendar above the count to edit a past date. **Back to today** returns to the current day.
+Choose a password once from your private setup link. Sign in on each device or browser with the same username and password. Only the first setup can create an account.
 
-Each day starts at midnight Central time. The graph shows seven days at a time. A dash means tracking hadn't started yet. Totals stay in this browser on this device. The app works offline after its first successful load.
+Tap **+1** or **Undo** to update the selected date. Choose a day on the graph or use the calendar. Days reset at midnight Central time.
+
+**Synced** means the service acknowledged your changes. While offline, keep the app installed and its browser data intact. Reopen it online to finish syncing. On the first sign-in from a browser, the higher existing count for each date is kept so duplicate histories are not added together. Subsequent signed-in taps sync as individual changes.
+
+**Use only on this device** keeps counts in the browser until you choose to sign in.
