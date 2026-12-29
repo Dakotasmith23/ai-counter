@@ -1,7 +1,8 @@
 'use strict';
 
-const cachePrefix = 'ai-counter:' + self.registration.scope + ':';
-const cacheName = cachePrefix + 'v2';
+const cachePrefix = 'counter:' + self.registration.scope + ':';
+const oldPrefix = 'ai-counter:' + self.registration.scope + ':';
+const cacheName = cachePrefix + 'v3';
 const appShell = new URL('./index.html', self.registration.scope).href;
 const assets = [
   appShell,
@@ -24,7 +25,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const name of await caches.keys()) {
-      if (name.startsWith(cachePrefix) && name !== cacheName) await caches.delete(name);
+      if (name.startsWith(oldPrefix) || (name.startsWith(cachePrefix) && name !== cacheName)) {
+        await caches.delete(name);
+      }
     }
     await self.clients.claim();
   })());

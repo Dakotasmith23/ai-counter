@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101417">
-  <meta name="description" content="Log your AI messages against a daily limit of five.">
+  <meta name="description" content="Count anything and see your daily totals over time.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="AI Counter">
+  <meta name="apple-mobile-web-app-title" content="Counter">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-  <title>AI Counter</title>
+  <title>Counter</title>
   <style>
     :root {
       color-scheme: dark;
@@ -41,9 +41,7 @@
       gap: 18px;
       width: min(100%, 376px);
       min-width: 0;
-      --counter-accent: var(--mint);
     }
-    main[data-over-limit] { --counter-accent: #ffad9c; }
 
     header {
       display: flex;
@@ -74,53 +72,23 @@
       border-radius: 24px;
       background: linear-gradient(145deg, #1d2b2d, #171f23 70%);
     }
-    .total {
-      display: flex;
-      justify-content: center;
-      align-items: baseline;
-      gap: 0.1em;
+    .today {
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-weight: 550;
+    }
+    #count {
       max-width: 100%;
-      color: var(--counter-accent);
+      min-width: 0;
+      overflow-wrap: anywhere;
+      letter-spacing: -0.05em;
+      color: var(--mint);
       font-size: clamp(3.5rem, 22vw, 6.5rem);
       font-weight: 710;
       font-variant-numeric: tabular-nums;
       line-height: 1;
     }
-    #count {
-      min-width: 0;
-      overflow-wrap: anywhere;
-      letter-spacing: -0.05em;
-    }
-    .limit {
-      flex: none;
-      color: var(--muted);
-      font-size: 0.42em;
-      font-weight: 550;
-      white-space: nowrap;
-    }
-    .meter {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 6px;
-      width: min(100%, 182px);
-      margin: 19px 0 13px;
-    }
-    .meter span {
-      height: 5px;
-      border-radius: 5px;
-      background: #3a484d;
-    }
-    .meter .filled { background: var(--counter-accent); }
-    #status {
-      margin: 0;
-      max-width: 100%;
-      overflow-wrap: anywhere;
-      color: var(--muted);
-      font-size: 0.92rem;
-      line-height: 1.45;
-    }
-    [data-over-limit] .counter-panel { border-color: #724a43; }
-    [data-over-limit] #status { color: var(--counter-accent); }
+    #count.long { font-size: clamp(2rem, 10vw, 3rem); }
 
     .actions {
       display: grid;
@@ -141,7 +109,6 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
       width: 100%;
       min-height: 60px;
       padding: 12px 18px;
@@ -149,13 +116,7 @@
       border-radius: 16px;
       background: var(--mint);
       color: #11221b;
-      font-size: 1.0625rem;
-    }
-    .plus {
-      flex: none;
-      font-size: 1.45rem;
-      line-height: 1;
-      font-weight: 500;
+      font-size: 1.5rem;
     }
     #undo {
       min-width: 108px;
@@ -168,6 +129,99 @@
     }
     #undo:disabled { opacity: .54; cursor: default; }
 
+    .history {
+      min-width: 0;
+      padding: 15px 12px 16px;
+      border: 1px solid #2d3b40;
+      border-radius: 22px;
+      background: #171f23;
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding-inline: 6px 0;
+    }
+    h2 { margin: 0; font-size: 1rem; font-weight: 650; }
+    #range {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: .8rem;
+    }
+    .navigation { display: flex; }
+    .navigation button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      background: none;
+      border: 0;
+      border-radius: 12px;
+      color: var(--mint);
+    }
+    .navigation button:disabled { color: #59686d; cursor: default; }
+    .navigation button:enabled:active { background: #263639; }
+    .chart {
+      position: relative;
+      margin-top: 10px;
+      font-size: .8rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .plot {
+      position: absolute;
+      width: 100%;
+      height: 80px;
+      bottom: 32px;
+      overflow: visible;
+    }
+    .plot path, .plot polyline { vector-effect: non-scaling-stroke; }
+    #days {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    #days li {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      height: 140px;
+      color: var(--muted);
+      line-height: 1.25;
+    }
+    #days strong {
+      position: absolute;
+      bottom: calc(43px + var(--height));
+      background: #171f23;
+      border-radius: 4px;
+      box-shadow: 0 0 0 2px #171f23;
+      color: #f2f6f5;
+      font-weight: 600;
+    }
+    #days strong::after {
+      content: "";
+      position: absolute;
+      top: calc(100% + 11px);
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 0 2px #171f23;
+    }
+    #days [aria-current], #days [aria-current] strong { color: var(--mint); font-weight: 700; }
+    #days [aria-current] strong::after { box-shadow: 0 0 0 4px #a2efd22e; }
+    #days .unknown { position: absolute; bottom: 43px; color: #829196; }
+    @media (max-width: 365px) {
+      .chart { font-size: .71rem; }
+      .history { padding-inline: 6px; }
+    }
+
     footer {
       margin-top: 1px;
       color: var(--muted);
@@ -177,11 +231,10 @@
     }
     #storage-note { color: #ffad9c; margin: 8px 0 0; }
 
-    @media (max-height: 480px) {
+    @media (max-height: 700px) {
       main { gap: 12px; }
       .counter-panel { padding-block: 16px; }
-      .total { font-size: clamp(3rem, 13vw, 4.75rem); }
-      .meter { margin-block: 12px 8px; }
+      #count { font-size: clamp(3rem, 17vw, 4.75rem); }
     }
   </style>
   <script src="./counter.js" defer></script>
@@ -190,19 +243,50 @@
   <main aria-labelledby="title">
     <header>
       <img src="./icons/apple-touch-icon.png" width="38" height="38" alt="">
-      <h1 id="title">AI Counter</h1>
+      <h1 id="title">Counter</h1>
     </header>
     <div class="counter-panel" role="status" aria-atomic="true">
-      <span class="total"><span id="count">0</span><span class="limit">/5</span></span>
-      <div class="meter" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span>
-      </div>
-      <p id="status">5 messages left today</p>
+      <span class="today">Today</span>
+      <span id="count">0</span>
     </div>
     <div class="actions">
-      <button id="log" type="button"><span class="plus" aria-hidden="true">+</span>Log message</button>
+      <button id="log" type="button" aria-label="Add one">+1</button>
       <button id="undo" type="button" disabled>Undo</button>
     </div>
+    <section class="history" aria-labelledby="history-title">
+      <div class="history-header">
+        <div>
+          <h2 id="history-title">Daily totals</h2>
+          <p id="range" aria-live="polite"></p>
+        </div>
+        <div class="navigation">
+          <button type="button" id="previous" aria-label="Previous week" disabled>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M12 4 6 10l6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+          </button>
+          <button type="button" id="next" aria-label="Next week" disabled>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="m8 4 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="chart">
+        <svg class="plot" viewBox="0 0 700 80" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="fade" x2="0" y2="80" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#a2efd2" stop-opacity=".20"/>
+              <stop offset="1" stop-color="#a2efd2" stop-opacity=".02"/>
+            </linearGradient>
+          </defs>
+          <path d="M50 0H650 M50 40H650 M50 80H650" stroke="#344248" stroke-dasharray="3 4"/>
+          <polygon id="area" fill="url(#fade)"/>
+          <polyline id="line" fill="none" stroke="#a2efd2" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <ol id="days" aria-labelledby="history-title range"></ol>
+      </div>
+    </section>
     <footer>
       Resets at midnight Central time
       <p id="storage-note" hidden>Storage is unavailable. The count may be lost when you close the app.</p>

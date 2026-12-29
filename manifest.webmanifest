@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "AI Counter",
-  "short_name": "AI Counter",
-  "description": "Log your AI messages against a daily limit of five.",
+  "name": "Counter",
+  "short_name": "Counter",
+  "description": "Count anything and see your daily totals over time.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
